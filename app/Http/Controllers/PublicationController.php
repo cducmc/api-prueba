@@ -16,7 +16,7 @@ class PublicationController extends Controller
 
         // Aplicar includes/relaciones
         if ($request->has('include')) {
-            $query->with($request->input('include'));
+            $query->include($request->input('include'));
         }
 
         // Aplicar filtros
@@ -31,19 +31,12 @@ class PublicationController extends Controller
 
         // Ejecutar consulta: obtener todos o paginar
         if ($request->has('paginate')) {
-            $publication = $query->paginate($request->input('paginate', 15));
+            $publications = $query->paginate($request->input('paginate', 15));
         } else {
-            $publication = $query->get();
+            $publications = $query->get();
         }
 
-        return response()->json($publication);
-    }
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
+        return response()->json($publications);
     }
 
     /**
@@ -51,23 +44,38 @@ class PublicationController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'price' => 'required|integer|min:0',
+            'visibility' => 'boolean',
+            'seller_id' => 'required|exists:sellers,id',
+            'category_id' => 'required|exists:categories,id',
+        ]);
+
+        $publication = Publication::create($validated);
+
+        return response()->json([
+            'message' => 'Publication created successfully',
+            'publication' => $publication
+        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Publication $publication)
+    public function show(Request $request, Publication $publication)
     {
-        //
-    }
+        $query = Publication::where('id', $publication->id);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Publication $publication)
-    {
-        //
+        // Aplicar includes/relaciones
+        if ($request->has('include')) {
+            $query->include($request->input('include'));
+        }
+
+        $publication = $query->first();
+
+        return response()->json($publication);
     }
 
     /**
@@ -75,7 +83,21 @@ class PublicationController extends Controller
      */
     public function update(Request $request, Publication $publication)
     {
-        //
+        $validated = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'price' => 'sometimes|required|integer|min:0',
+            'visibility' => 'boolean',
+            'seller_id' => 'sometimes|required|exists:sellers,id',
+            'category_id' => 'sometimes|required|exists:categories,id',
+        ]);
+
+        $publication->update($validated);
+
+        return response()->json([
+            'message' => 'Publication updated successfully',
+            'publication' => $publication
+        ]);
     }
 
     /**
@@ -83,6 +105,10 @@ class PublicationController extends Controller
      */
     public function destroy(Publication $publication)
     {
-        //
+        $publication->delete();
+
+        return response()->json([
+            'message' => 'Publication deleted successfully'
+        ]);
     }
 }

@@ -16,7 +16,7 @@ class SellerController extends Controller
 
         // Aplicar includes/relaciones
         if ($request->has('include')) {
-            $query->with($request->input('include'));
+            $query->include($request->input('include'));
         }
 
         // Aplicar filtros
@@ -31,19 +31,12 @@ class SellerController extends Controller
 
         // Ejecutar consulta: obtener todos o paginar
         if ($request->has('paginate')) {
-            $seller = $query->paginate($request->input('paginate', 15));
+            $sellers = $query->paginate($request->input('paginate', 15));
         } else {
-            $users = $query->get();
+            $sellers = $query->get();
         }
 
-        return response()->json($seller);
-    }
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
+        return response()->json($sellers);
     }
 
     /**
@@ -51,23 +44,35 @@ class SellerController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'user_id' => 'required|exists:users,id',
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+        ]);
+
+        $seller = Seller::create($validated);
+
+        return response()->json([
+            'message' => 'Seller created successfully',
+            'seller' => $seller
+        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Seller $seller)
+    public function show(Request $request, Seller $seller)
     {
-        //
-    }
+        $query = Seller::where('id', $seller->id);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Seller $seller)
-    {
-        //
+        // Aplicar includes/relaciones
+        if ($request->has('include')) {
+            $query->include($request->input('include'));
+        }
+
+        $seller = $query->first();
+
+        return response()->json($seller);
     }
 
     /**
@@ -75,7 +80,18 @@ class SellerController extends Controller
      */
     public function update(Request $request, Seller $seller)
     {
-        //
+        $validated = $request->validate([
+            'user_id' => 'sometimes|required|exists:users,id',
+            'name' => 'sometimes|required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+        ]);
+
+        $seller->update($validated);
+
+        return response()->json([
+            'message' => 'Seller updated successfully',
+            'seller' => $seller
+        ]);
     }
 
     /**
@@ -83,6 +99,10 @@ class SellerController extends Controller
      */
     public function destroy(Seller $seller)
     {
-        //
+        $seller->delete();
+
+        return response()->json([
+            'message' => 'Seller deleted successfully'
+        ]);
     }
 }

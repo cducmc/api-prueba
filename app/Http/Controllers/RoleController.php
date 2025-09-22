@@ -16,7 +16,7 @@ class RoleController extends Controller
 
         // Aplicar includes/relaciones
         if ($request->has('include')) {
-            $query->with($request->input('include'));
+            $query->include($request->input('include'));
         }
 
         // Aplicar filtros
@@ -31,21 +31,12 @@ class RoleController extends Controller
 
         // Ejecutar consulta: obtener todos o paginar
         if ($request->has('paginate')) {
-            $role = $query->paginate($request->input('paginate', 15));
+            $roles = $query->paginate($request->input('paginate', 15));
         } else {
-            $role = $query->get();
+            $roles = $query->get();
         }
 
-        return response()->json($role);
-    }
-
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
+        return response()->json($roles);
     }
 
     /**
@@ -53,23 +44,34 @@ class RoleController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'name' => 'required|string|max:255|unique:roles',
+            'permits' => 'nullable|array',
+        ]);
+
+        $role = Role::create($validated);
+
+        return response()->json([
+            'message' => 'Role created successfully',
+            'role' => $role
+        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Role $role)
+    public function show(Request $request, Role $role)
     {
-        //
-    }
+        $query = Role::where('id', $role->id);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Role $role)
-    {
-        //
+        // Aplicar includes/relaciones
+        if ($request->has('include')) {
+            $query->include($request->input('include'));
+        }
+
+        $role = $query->first();
+
+        return response()->json($role);
     }
 
     /**
@@ -77,7 +79,17 @@ class RoleController extends Controller
      */
     public function update(Request $request, Role $role)
     {
-        //
+        $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:255|unique:roles,name,' . $role->id,
+            'permits' => 'nullable|array',
+        ]);
+
+        $role->update($validated);
+
+        return response()->json([
+            'message' => 'Role updated successfully',
+            'role' => $role
+        ]);
     }
 
     /**
@@ -85,6 +97,10 @@ class RoleController extends Controller
      */
     public function destroy(Role $role)
     {
-        //
+        $role->delete();
+
+        return response()->json([
+            'message' => 'Role deleted successfully'
+        ]);
     }
 }

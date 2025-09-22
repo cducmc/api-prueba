@@ -16,7 +16,7 @@ class ComplaintController extends Controller
 
         // Aplicar includes/relaciones
         if ($request->has('include')) {
-            $query->with($request->input('include'));
+            $query->include($request->input('include'));
         }
 
         // Aplicar filtros
@@ -31,27 +31,30 @@ class ComplaintController extends Controller
 
         // Ejecutar consulta: obtener todos o paginar
         if ($request->has('paginate')) {
-            $complaint = $query->paginate($request->input('paginate', 15));
+            $complaints = $query->paginate($request->input('paginate', 15));
         } else {
-            $complaint = $query->get();
+            $complaints = $query->get();
         }
 
-        return response()->json($complaint);
+        return response()->json($complaints);
     }
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
+   
 
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
-        //
+        $request->validate([
+            'additional_description' => 'required|string|max:1000',
+            'state' => 'required|in:pending,processing,resolved,dismissed',
+            'user_id' => 'required|exists:users,id',
+            'publication_id' => 'required|exists:publications,id',
+        ]);
+
+        $complaint = Complaint::create($request->all());
+
+        return response()->json($complaint, 201);
     }
 
     /**
@@ -59,23 +62,31 @@ class ComplaintController extends Controller
      */
     public function show(Complaint $complaint)
     {
-        //
+        $includes = request()->query('include');
+
+        if ($includes) {
+            $complaint = $complaint->include($includes);
+        }
+
+        return response()->json($complaint);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Complaint $complaint)
-    {
-        //
-    }
 
     /**
      * Update the specified resource in storage.
      */
     public function update(Request $request, Complaint $complaint)
     {
-        //
+        $request->validate([
+            'additional_description' => 'sometimes|string|max:1000',
+            'state' => 'sometimes|in:pending,processing,resolved,dismissed',
+            'user_id' => 'sometimes|exists:users,id',
+            'publication_id' => 'sometimes|exists:publications,id',
+        ]);
+
+        $complaint->update($request->all());
+
+        return response()->json($complaint);
     }
 
     /**
@@ -83,6 +94,8 @@ class ComplaintController extends Controller
      */
     public function destroy(Complaint $complaint)
     {
-        //
+        $complaint->delete();
+
+        return response()->json(['message' => 'Complaint deleted successfully']);
     }
 }

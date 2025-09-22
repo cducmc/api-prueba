@@ -47,6 +47,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'active' => 'boolean',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
@@ -89,15 +90,21 @@ class User extends Authenticatable
 
     public function scopeInclude($query, $relations)
     {
-        if (is_string($relations)) {
-            $relations = explode(',', $relations);
-            $query->with($relations);
+        $allowedRelations = ['role', 'comments', 'seller', 'complaints', 'chatsSupports', 'publications', 'images'];
+        $relations = explode(',', $relations);
+
+        foreach ($relations as $relation) {
+            if (in_array($relation, $allowedRelations)) {
+                $query->with($relation);
+            }
         }
+
         return $query;
     }
 
     public function scopeFilter($query, $filters)
     {
+
         if (isset($filters['first_name'])) {
             $query->where('first_name', 'like', '%' . $filters['first_name'] . '%');
         }
@@ -136,6 +143,14 @@ class User extends Authenticatable
             }
         }
         return $query;
+    }
+
+    public function scopeGetOrPaginate($query, $perPage)
+    {
+        if ($perPage) {
+            return $query->paginate($perPage);
+        }
+        return $query->get();
     }
 
 }

@@ -16,7 +16,7 @@ class CommentController extends Controller
 
         // Aplicar includes/relaciones
         if ($request->has('include')) {
-            $query->with($request->input('include'));
+            $query->include($request->input('include'));
         }
 
         // Aplicar filtros
@@ -31,20 +31,12 @@ class CommentController extends Controller
 
         // Ejecutar consulta: obtener todos o paginar
         if ($request->has('paginate')) {
-            $comment = $query->paginate($request->input('paginate', 15));
+            $comments = $query->paginate($request->input('paginate', 15));
         } else {
-            $comment = $query->get();
+            $comments = $query->get();
         }
 
-        return response()->json($comment);
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
+        return response()->json($comments);
     }
 
     /**
@@ -52,23 +44,36 @@ class CommentController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'text' => 'required|string|max:1000',
+            'star_value' => 'required|integer|min:1|max:5',
+            'user_id' => 'required|exists:users,id',
+            'publication_id' => 'required|exists:publications,id',
+        ]);
+
+        $comment = Comment::create($validated);
+
+        return response()->json([
+            'message' => 'Comment created successfully',
+            'comment' => $comment
+        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Comment $comment)
+    public function show(Request $request, Comment $comment)
     {
-        //
-    }
+        $query = Comment::where('id', $comment->id);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Comment $comment)
-    {
-        //
+        // Aplicar includes/relaciones
+        if ($request->has('include')) {
+            $query->include($request->input('include'));
+        }
+
+        $comment = $query->first();
+
+        return response()->json($comment);
     }
 
     /**
@@ -76,7 +81,19 @@ class CommentController extends Controller
      */
     public function update(Request $request, Comment $comment)
     {
-        //
+        $validated = $request->validate([
+            'text' => 'sometimes|required|string|max:1000',
+            'star_value' => 'sometimes|required|integer|min:1|max:5',
+            'user_id' => 'sometimes|required|exists:users,id',
+            'publication_id' => 'sometimes|required|exists:publications,id',
+        ]);
+
+        $comment->update($validated);
+
+        return response()->json([
+            'message' => 'Comment updated successfully',
+            'comment' => $comment
+        ]);
     }
 
     /**
@@ -84,6 +101,10 @@ class CommentController extends Controller
      */
     public function destroy(Comment $comment)
     {
-        //
+        $comment->delete();
+
+        return response()->json([
+            'message' => 'Comment deleted successfully'
+        ]);
     }
 }
